@@ -6,6 +6,7 @@
   <title>ระบบเช็คชื่อสแกนใบหน้ารายคาบเรียน (รองรับฝาแฝด)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
@@ -29,7 +30,6 @@
     .mirror-video {
       transform: scaleX(-1);
     }
-    /* Custom scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -48,7 +48,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold leading-tight">ระบบเช็คชื่อสแกนใบหน้ารายคาบเรียน</h1>
-          <p class="text-[11px] sm:text-xs text-sky-200">AI Face Recognition • Twin-Safe PIN • Multi-Teacher Sync</p>
+          <p class="text-[11px] sm:text-xs text-sky-200">AI Face Recognition • Twin-Safe PIN • Custom Period Time</p>
         </div>
       </div>
 
@@ -90,37 +90,40 @@
     <section id="view-scan" class="space-y-4">
       <!-- Period & Teacher Selector Bar -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-            กำหนดข้อมูลคาบเรียนปัจจุบัน (เฉพาะอุปกรณ์นี้)
+            กำหนดข้อมูลคาบเรียน / คาบสอบ (ครูแก้ไขเวลาเรียนเองได้)
           </h2>
           <span id="liveClock" class="text-xs sm:text-sm font-mono font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg"></span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">ครูผู้สอน</label>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ครูผู้สอน / ครูคุมสอบ</label>
             <select id="sessionTeacher" onchange="saveSessionConfig()" class="w-full rounded-xl border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50"></select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">รายวิชา</label>
+            <label class="block text-xs font-medium text-slate-500 mb-1">รายวิชา / วิชาสอบ</label>
             <select id="sessionSubject" onchange="saveSessionConfig()" class="w-full rounded-xl border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50"></select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">คาบเรียนที่</label>
-            <select id="sessionPeriod" onchange="saveSessionConfig(); renderTodaySummary();" class="w-full rounded-xl border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50">
-              <option value="คาบที่ 1">คาบที่ 1 (08:30 - 09:20)</option>
-              <option value="คาบที่ 2">คาบที่ 2 (09:20 - 10:10)</option>
-              <option value="คาบที่ 3">คาบที่ 3 (10:20 - 11:10)</option>
-              <option value="คาบที่ 4">คาบที่ 4 (11:10 - 12:00)</option>
-              <option value="คาบที่ 5">คาบที่ 5 (13:00 - 13:50)</option>
-              <option value="คาบที่ 6">คาบที่ 6 (13:50 - 14:40)</option>
-              <option value="คาบที่ 7">คาบที่ 7 (14:40 - 15:30)</option>
+            <label class="block text-xs font-medium text-slate-500 mb-1">คาบเรียน / คาบสอบ</label>
+            <select id="sessionPeriod" onchange="onPeriodPresetChange()" class="w-full rounded-xl border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50">
+              <option value="คาบที่ 1">คาบที่ 1</option>
+              <option value="คาบที่ 2">คาบที่ 2</option>
+              <option value="คาบที่ 3">คาบที่ 3</option>
+              <option value="คาบที่ 4">คาบที่ 4</option>
+              <option value="คาบที่ 5">คาบที่ 5</option>
+              <option value="คาบที่ 6">คาบที่ 6</option>
+              <option value="คาบที่ 7">คาบที่ 7</option>
+              <option value="คาบสอบเช้า">คาบสอบช่วงเช้า</option>
+              <option value="คาบสอบบ่าย">คาบสอบช่วงบ่าย</option>
+              <option value="คาบพิเศษ">คาบพิเศษ / ชดเชย</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">ระดับชั้นที่สอน</label>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ระดับชั้นที่เข้าเรียน/สอบ</label>
             <select id="sessionClass" onchange="saveSessionConfig(); renderTodaySummary();" class="w-full rounded-xl border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50">
               <option value="ทั้งหมด">ทุกชั้นเรียน</option>
               <option value="ม.1">ชั้น ม.1</option>
@@ -128,9 +131,21 @@
               <option value="ม.3">ชั้น ม.3</option>
             </select>
           </div>
+        </div>
+
+        <!-- Custom Start Time, End Time & Late Threshold -->
+        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">เกณฑ์เวลาเข้าเรียน (สายหลัง)</label>
-            <input type="time" id="sessionLateTime" value="08:45" onchange="saveSessionConfig()" class="w-full rounded-xl border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-slate-50" />
+            <label class="block text-xs font-semibold text-indigo-900 mb-1">⏰ เวลาเริ่มเรียน / เริ่มสอบ</label>
+            <input type="time" id="sessionStartTime" value="08:30" onchange="onStartTimeManualChange()" class="w-full rounded-xl border-indigo-200 border px-3 py-1.5 text-sm font-mono font-semibold text-indigo-950 focus:ring-2 focus:ring-indigo-500 outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-indigo-900 mb-1">🏁 เวลาเลิกเรียน / หมดเวลาสอบ</label>
+            <input type="time" id="sessionEndTime" value="09:20" onchange="saveSessionConfig(); renderTodaySummary();" class="w-full rounded-xl border-indigo-200 border px-3 py-1.5 text-sm font-mono font-semibold text-indigo-950 focus:ring-2 focus:ring-indigo-500 outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-amber-800 mb-1">⚠️ เกณฑ์มาสาย (นับสายหลังเวลา)</label>
+            <input type="time" id="sessionLateTime" value="08:45" onchange="saveSessionConfig()" class="w-full rounded-xl border-amber-200 border px-3 py-1.5 text-sm font-mono font-semibold text-amber-900 focus:ring-2 focus:ring-amber-500 outline-none bg-white" />
           </div>
         </div>
       </div>
@@ -155,7 +170,6 @@
               <button onclick="stopScanCamera()" id="btnStopCam" class="hidden bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition">
                 ปิดกล้อง
               </button>
-              <!-- Mobile Native Camera Capture Fallback (Works inside Google Sites iframe!) -->
               <label class="cursor-pointer bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 ถ่ายรูปสแกน (มือถือ)
@@ -170,12 +184,12 @@
             <canvas id="scanCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
             <div id="scannerLine" class="scanner-line hidden"></div>
 
-            <!-- Placeholder when camera is off -->
+            <!-- Placeholder -->
             <div id="cameraPlaceholder" class="text-center p-6 max-w-md">
               <div class="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mx-auto mb-3">
                 <svg class="w-8 h-8 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               </div>
-              <p class="text-slate-200 font-medium text-sm mb-1">พร้อมสแกนใบหน้าเช็คชื่อรายคาบ</p>
+              <p class="text-slate-200 font-medium text-sm mb-1">พร้อมสแกนใบหน้าเช็คชื่อรายคาบ / คาบสอบ</p>
               <p class="text-slate-400 text-xs leading-relaxed">กดปุ่ม <strong class="text-sky-300">"เปิดกล้องสด"</strong> เพื่อสแกนต่อเนื่อง หรือใช้ปุ่ม <strong class="text-sky-300">"ถ่ายรูปสแกน (มือถือ)"</strong> หากเปิดผ่าน Google Sites</p>
             </div>
 
@@ -200,9 +214,9 @@
 
         <!-- Right: Live Period Summary & Recent Check-ins -->
         <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-slate-800 text-sm sm:text-base">สรุปการเข้าเรียนคาบนี้</h3>
-            <span id="currentPeriodBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">คาบที่ 1</span>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base">สรุปการเข้าเรียน</h3>
+            <span id="currentPeriodBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">คาบที่ 1 (08:30 - 09:20)</span>
           </div>
 
           <!-- Stats Cards -->
@@ -235,16 +249,20 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-800">ทะเบียนนักเรียน การเก็บใบหน้า AI และตั้งค่าคู่ฝาแฝด</h2>
-            <p class="text-xs text-slate-500">ข้อมูลทั้งหมดถูกบันทึกถาวรใน IndexedDB + LocalStorage Mirror (รีโหลดหน้าเว็บข้อมูลไม่หาย)</p>
+            <p class="text-xs text-slate-500">รองรับการอัปโหลดไฟล์จาก Google Sheets / Excel (<code class="bg-slate-100 px-1 rounded">.xlsx</code>, <code class="bg-slate-100 px-1 rounded">.xls</code>, <code class="bg-slate-100 px-1 rounded">.csv</code>) โดยตรง</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="openStudentModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition">
               + เพิ่มนักเรียนใหม่
             </button>
-            <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl border border-slate-300 transition">
-              นำเข้า CSV
-              <input type="file" accept=".csv" onchange="importStudentsCSV(event)" class="hidden" />
+            <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              อัปโหลดไฟล์ Sheet (.xlsx / .csv)
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="importStudentsSheet(event)" class="hidden" />
             </label>
+            <button onclick="downloadSampleSheetTemplate()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-slate-300 transition">
+              โหลดไฟล์ตัวอย่าง Sheet
+            </button>
             <button onclick="resetToDefaultStudents()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-rose-200 transition">
               รีเซ็ตข้อมูลเริ่มต้น
             </button>
@@ -293,7 +311,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-800">ประวัติการเช็คชื่อรายคาบ & ส่งออก Google Sheets</h2>
-            <p class="text-xs text-slate-500">ส่งออกไฟล์ CSV ภาษาไทย (UTF-8 BOM) นำเข้า Google Sheets ได้ทันทีโดยสระไม่เพี้ยน</p>
+            <p class="text-xs text-slate-500">แสดงพร้อมช่วงเวลาเรียน/สอบจริง และส่งออกไฟล์ CSV ภาษาไทย (UTF-8 BOM) เปิดใน Google Sheets ได้ทันที</p>
           </div>
           <div class="flex gap-2">
             <button onclick="exportAttendanceCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
@@ -301,7 +319,7 @@
               ส่งออก CSV (Google Sheets)
             </button>
             <button onclick="clearFilteredLogs()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-rose-200 transition">
-              ล้างประวัติที่เลือก
+              ล้างประวัติทั้งหมด
             </button>
           </div>
         </div>
@@ -318,7 +336,7 @@
           <select id="filterTeacher" onchange="renderHistoryTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
           <select id="filterSubject" onchange="renderHistoryTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
           <select id="filterPeriod" onchange="renderHistoryTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
-            <option value="ALL">ทุกคาบเรียน</option>
+            <option value="ALL">ทุกคาบเรียน/สอบ</option>
             <option value="คาบที่ 1">คาบที่ 1</option>
             <option value="คาบที่ 2">คาบที่ 2</option>
             <option value="คาบที่ 3">คาบที่ 3</option>
@@ -326,6 +344,9 @@
             <option value="คาบที่ 5">คาบที่ 5</option>
             <option value="คาบที่ 6">คาบที่ 6</option>
             <option value="คาบที่ 7">คาบที่ 7</option>
+            <option value="คาบสอบเช้า">คาบสอบช่วงเช้า</option>
+            <option value="คาบสอบบ่าย">คาบสอบช่วงบ่าย</option>
+            <option value="คาบพิเศษ">คาบพิเศษ / ชดเชย</option>
           </select>
         </div>
 
@@ -334,8 +355,8 @@
             <thead>
               <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
                 <th class="py-2.5 px-3 font-semibold">วันที่</th>
-                <th class="py-2.5 px-3 font-semibold">เวลา</th>
-                <th class="py-2.5 px-3 font-semibold">คาบ</th>
+                <th class="py-2.5 px-3 font-semibold">เวลาสแกน</th>
+                <th class="py-2.5 px-3 font-semibold">คาบ / ช่วงเวลา</th>
                 <th class="py-2.5 px-3 font-semibold">วิชา / ครู</th>
                 <th class="py-2.5 px-3 font-semibold">รหัส</th>
                 <th class="py-2.5 px-3 font-semibold">ชั้น/เลขที่</th>
@@ -366,7 +387,7 @@
 
         <!-- Subjects Management -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-          <h3 class="font-bold text-slate-800 text-base mb-1">รายวิชาที่เปิดสอน</h3>
+          <h3 class="font-bold text-slate-800 text-base mb-1">รายวิชาที่เปิดสอน / วิชาสอบ</h3>
           <p class="text-xs text-slate-500 mb-3">เพิ่มรหัสวิชาและชื่อวิชาสำหรับการเช็คชื่อรายคาบ</p>
           <div class="flex gap-2 mb-3">
             <input type="text" id="newSubjectName" placeholder="เช่น ว21101 วิทยาศาสตร์พื้นฐาน" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -381,7 +402,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div>
             <h3 class="font-bold text-slate-800 text-base">สำรองข้อมูล JSON & เชื่อมต่อ Firebase Real-Time Cloud</h3>
-            <p class="text-xs text-slate-500">สำรองข้อมูลทั้งหมดเป็นไฟล์ หรือวาง Firebase Config ของโรงเรียนเพื่อให้ครูทุกเครื่องซิงค์ข้อมูลพร้อมกัน</p>
+            <p class="text-xs text-slate-500">สำรองข้อมูลทั้งหมดเป็นไฟล์ หรือวาง Firebase URL ของโรงเรียนเพื่อให้ครูทุกเครื่องซิงค์ข้อมูลพร้อมกัน</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="exportFullBackupJSON()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition">
@@ -413,7 +434,7 @@
 
   <!-- ==================== MODAL 1: TWIN VERIFICATION PIN ==================== -->
   <div id="twinModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-amber-200 animate-fade-in">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-amber-200">
       <div class="flex items-center gap-3 mb-4">
         <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-xl">
           👯
@@ -627,8 +648,21 @@
     };
 
     // =========================================================================
-    // 2. DEFAULT DATA (Matching School Google Sheets Structure)
+    // 2. DEFAULT DATA & PERIOD PRESETS
     // =========================================================================
+    const PERIOD_PRESETS = {
+      'คาบที่ 1': { start: '08:30', end: '09:20', late: '08:45' },
+      'คาบที่ 2': { start: '09:20', end: '10:10', late: '09:35' },
+      'คาบที่ 3': { start: '10:20', end: '11:10', late: '10:35' },
+      'คาบที่ 4': { start: '11:10', end: '12:00', late: '11:25' },
+      'คาบที่ 5': { start: '13:00', end: '13:50', late: '13:15' },
+      'คาบที่ 6': { start: '13:50', end: '14:40', late: '14:05' },
+      'คาบที่ 7': { start: '14:40', end: '15:30', late: '14:55' },
+      'คาบสอบเช้า': { start: '08:30', end: '11:30', late: '08:45' },
+      'คาบสอบบ่าย': { start: '13:00', end: '16:00', late: '13:15' },
+      'คาบพิเศษ': { start: '15:30', end: '16:30', late: '15:45' }
+    };
+
     const DEFAULT_STUDENTS = [
       { id: '2199', classRoom: 'ม.1', no: 1, name: 'เด็กชายธนกร อันเบ้า', isTwin: true, twinPartnerId: '2200', pin: '1111', descriptor: null },
       { id: '2200', classRoom: 'ม.1', no: 2, name: 'เด็กชายกษิดิศ นาจอน', isTwin: true, twinPartnerId: '2199', pin: '2222', descriptor: null },
@@ -689,21 +723,16 @@
     // 4. INITIALIZATION
     // =========================================================================
     document.addEventListener('DOMContentLoaded', async () => {
-      // Detect iframe (e.g. Google Sites) and show fullscreen helper button
       if (window.self !== window.top) {
         const fsBtn = document.getElementById('openFullscreenBtn');
         fsBtn.classList.remove('hidden');
         fsBtn.classList.add('inline-flex');
       }
 
-      // Start clock
       updateClock();
       setInterval(updateClock, 1000);
-
-      // Set default filter date to today
       document.getElementById('filterDate').value = getTodayDateStr();
 
-      // Load persistent data from IndexedDB + LocalStorage Mirror
       students = await StorageEngine.load('students_v2', DEFAULT_STUDENTS);
       teachers = await StorageEngine.load('teachers_v2', DEFAULT_TEACHERS);
       subjects = await StorageEngine.load('subjects_v2', DEFAULT_SUBJECTS);
@@ -715,7 +744,6 @@
         await pullFromFirebaseCloud(true);
       }
 
-      // Ensure initial data is mirrored immediately
       await StorageEngine.save('students_v2', students);
       await StorageEngine.save('teachers_v2', teachers);
       await StorageEngine.save('subjects_v2', subjects);
@@ -763,14 +791,13 @@
         statusEl.textContent = '✅ โมเดล AI พร้อมใช้งาน (รองรับสแกนสดและถ่ายรูปจากมือถือ)';
         statusEl.className = 'text-xs text-emerald-600 font-medium';
       } catch (err) {
-        console.warn('Face models load error:', err);
         statusEl.textContent = '⚠️ โหลดโมเดล AI ไม่สำเร็จ (ยังใช้งานโหมดจำลองและเช็คชื่อด่วนได้ปกติ)';
         statusEl.className = 'text-xs text-amber-600';
       }
     }
 
     // =========================================================================
-    // 6. TABS & SESSION CONFIG
+    // 6. TABS & CUSTOM PERIOD TIME CONFIG
     // =========================================================================
     function switchTab(tabName) {
       ['scan', 'students', 'history', 'settings'].forEach(t => {
@@ -790,16 +817,50 @@
       if (tabName === 'settings') renderSettingsUI();
     }
 
+    function onPeriodPresetChange() {
+      const period = document.getElementById('sessionPeriod').value;
+      const preset = PERIOD_PRESETS[period];
+      if (preset) {
+        document.getElementById('sessionStartTime').value = preset.start;
+        document.getElementById('sessionEndTime').value = preset.end;
+        document.getElementById('sessionLateTime').value = preset.late;
+      }
+      saveSessionConfig();
+      renderTodaySummary();
+    }
+
+    function onStartTimeManualChange() {
+      const startVal = document.getElementById('sessionStartTime').value;
+      if (startVal) {
+        const [hh, mm] = startVal.split(':').map(Number);
+        const totalMin = hh * 60 + mm + 15; // Auto set late time +15 mins
+        const lateH = String(Math.floor(totalMin / 60) % 24).padStart(2, '0');
+        const lateM = String(totalMin % 60).padStart(2, '0');
+        document.getElementById('sessionLateTime').value = `${lateH}:${lateM}`;
+      }
+      saveSessionConfig();
+      renderTodaySummary();
+    }
+
+    function updatePeriodBadgeText() {
+      const period = document.getElementById('sessionPeriod').value;
+      const start = document.getElementById('sessionStartTime').value || '08:30';
+      const end = document.getElementById('sessionEndTime').value || '09:20';
+      document.getElementById('currentPeriodBadge').textContent = `${period} (${start} - ${end})`;
+    }
+
     function saveSessionConfig() {
       const cfg = {
         teacher: document.getElementById('sessionTeacher').value,
         subject: document.getElementById('sessionSubject').value,
         period: document.getElementById('sessionPeriod').value,
         classRoom: document.getElementById('sessionClass').value,
+        startTime: document.getElementById('sessionStartTime').value,
+        endTime: document.getElementById('sessionEndTime').value,
         lateTime: document.getElementById('sessionLateTime').value
       };
       try { localStorage.setItem('session_cfg_v2', JSON.stringify(cfg)); } catch (_) {}
-      document.getElementById('currentPeriodBadge').textContent = cfg.period;
+      updatePeriodBadgeText();
     }
 
     function restoreSessionConfig() {
@@ -812,10 +873,12 @@
           if (cfg.subject && subjects.includes(cfg.subject)) document.getElementById('sessionSubject').value = cfg.subject;
           if (cfg.period) document.getElementById('sessionPeriod').value = cfg.period;
           if (cfg.classRoom) document.getElementById('sessionClass').value = cfg.classRoom;
+          if (cfg.startTime) document.getElementById('sessionStartTime').value = cfg.startTime;
+          if (cfg.endTime) document.getElementById('sessionEndTime').value = cfg.endTime;
           if (cfg.lateTime) document.getElementById('sessionLateTime').value = cfg.lateTime;
         }
       } catch (_) {}
-      document.getElementById('currentPeriodBadge').textContent = document.getElementById('sessionPeriod').value;
+      updatePeriodBadgeText();
     }
 
     function populateTeacherAndSubjectDropdowns() {
@@ -915,7 +978,6 @@
       }, 1800);
     }
 
-    // Mobile Native Photo Capture Handler (Works in Google Sites & Mobile)
     async function handlePhotoScanUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -950,7 +1012,7 @@
     function matchDescriptorWithStudents(queryDescriptor, methodLabel) {
       const enrolled = students.filter(s => Array.isArray(s.descriptor) && s.descriptor.length === 128);
       let bestMatch = null;
-      let bestDistance = 0.52; // Threshold
+      let bestDistance = 0.52;
 
       for (const stu of enrolled) {
         const dist = faceapi.euclideanDistance(queryDescriptor, new Float32Array(stu.descriptor));
@@ -972,7 +1034,6 @@
     // 8. TWIN-SAFE VERIFICATION & CHECK-IN RECORDING
     // =========================================================================
     function processRecognizedStudent(student, methodLabel) {
-      // Check if twin modal is already open
       if (!document.getElementById('twinModal').classList.contains('hidden')) return;
 
       if (student.isTwin) {
@@ -1045,9 +1106,11 @@
       const teacher = document.getElementById('sessionTeacher').value;
       const subject = document.getElementById('sessionSubject').value;
       const period = document.getElementById('sessionPeriod').value;
+      const startTime = document.getElementById('sessionStartTime').value || '08:30';
+      const endTime = document.getElementById('sessionEndTime').value || '09:20';
       const lateTime = document.getElementById('sessionLateTime').value || '08:45';
+      const timeRange = `${startTime} - ${endTime}`;
 
-      // Prevent duplicate check-in for same student + date + period + subject
       const alreadyChecked = attendanceLogs.find(log =>
         log.date === dateStr &&
         log.period === period &&
@@ -1068,6 +1131,7 @@
         date: dateStr,
         time: timeStr,
         period,
+        timeRange,
         subject,
         teacher,
         studentId: student.id,
@@ -1167,7 +1231,7 @@
     }
 
     // =========================================================================
-    // 10. STUDENT & TWIN MANAGEMENT + FACE ENROLLMENT
+    // 10. STUDENT & TWIN MANAGEMENT + FACE ENROLLMENT + SHEET IMPORT
     // =========================================================================
     function renderStudentTable() {
       const q = document.getElementById('studentSearchInput').value.trim().toLowerCase();
@@ -1210,6 +1274,91 @@
           </tr>
         `;
       }).join('');
+    }
+
+    // Import Excel (.xlsx, .xls) & Google Sheets CSV directly
+    function importStudentsSheet(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      event.target.value = '';
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+          let added = 0;
+          let updated = 0;
+
+          for (let i = 0; i < rows.length; i++) {
+            const row = rows[i].map(cell => String(cell).trim());
+            if (row.length < 4) continue;
+
+            // Skip header row
+            if (row[0].includes('รหัส') || row[3].includes('ชื่อ')) continue;
+
+            const id = row[0];
+            const classRoom = row[1] || 'ม.1';
+            const no = parseInt(row[2], 10) || (i + 1);
+            const name = row[3];
+            const twinPartnerId = row[4] || '';
+            const pin = row[5] || '';
+            const isTwin = Boolean(twinPartnerId);
+
+            if (!id || !name) continue;
+
+            const existingIdx = students.findIndex(s => s.id === id);
+            if (existingIdx !== -1) {
+              students[existingIdx] = {
+                ...students[existingIdx],
+                classRoom,
+                no,
+                name,
+                isTwin: isTwin || students[existingIdx].isTwin,
+                twinPartnerId: twinPartnerId || students[existingIdx].twinPartnerId,
+                pin: pin || students[existingIdx].pin
+              };
+              updated++;
+            } else {
+              students.push({
+                id,
+                classRoom,
+                no,
+                name,
+                isTwin,
+                twinPartnerId,
+                pin,
+                descriptor: null
+              });
+              added++;
+            }
+          }
+
+          await StorageEngine.save('students_v2', students);
+          refreshAllUI();
+          alert(`✅ นำเข้าข้อมูลจากไฟล์ Sheet สำเร็จ!\n• เพิ่มนักเรียนใหม่: ${added} คน\n• อัปเดตข้อมูลเดิม: ${updated} คน`);
+        } catch (err) {
+          console.error(err);
+          alert('❌ ไม่สามารถอ่านไฟล์ได้ กรุณาตรวจสอบว่าเป็นไฟล์ .xlsx, .xls หรือ .csv ที่ถูกต้อง');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadSampleSheetTemplate() {
+      const sampleRows = [
+        ['รหัสนักเรียน', 'ชั้น', 'เลขที่', 'ชื่อ-นามสกุล', 'รหัสคู่ฝาแฝด(ถ้ามี)', 'รหัสPINแฝด(ถ้ามี)'],
+        ['2301', 'ม.1', 1, 'เด็กชายตัวอย่าง ใจดี', '', ''],
+        ['2302', 'ม.1', 2, 'เด็กหญิงแฝดพี่ รักเรียน', '2303', '1111'],
+        ['2303', 'ม.1', 3, 'เด็กหญิงแฝดน้อง รักเรียน', '2302', '2222']
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(sampleRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Students');
+      XLSX.writeFile(wb, 'แบบฟอร์มรายชื่อนักเรียน_GoogleSheets.xlsx');
     }
 
     function openStudentModal(editId = null) {
@@ -1282,7 +1431,6 @@
         students.push({ id, classRoom, no, name, isTwin, twinPartnerId, pin, descriptor: null });
       }
 
-      // Auto-link partner back
       if (isTwin && twinPartnerId) {
         const pIdx = students.findIndex(s => s.id === twinPartnerId);
         if (pIdx !== -1) {
@@ -1426,41 +1574,8 @@
     }
 
     // =========================================================================
-    // 11. CSV IMPORT / EXPORT (GOOGLE SHEETS COMPATIBLE)
+    // 11. HISTORY & CSV EXPORT
     // =========================================================================
-    function importStudentsCSV(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
-        let added = 0;
-        for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
-          if (cols.length >= 4 && cols[0] && cols[3]) {
-            const existing = students.find(s => s.id === cols[0]);
-            if (!existing) {
-              students.push({
-                id: cols[0],
-                classRoom: cols[1] || 'ม.1',
-                no: parseInt(cols[2], 10) || i,
-                name: cols[3],
-                isTwin: false,
-                twinPartnerId: '',
-                pin: '',
-                descriptor: null
-              });
-              added++;
-            }
-          }
-        }
-        await StorageEngine.save('students_v2', students);
-        refreshAllUI();
-        alert(`นำเข้าข้อมูลนักเรียนใหม่สำเร็จ ${added} คน`);
-      };
-      reader.readAsText(file, 'UTF-8');
-    }
-
     function renderHistoryTable() {
       const fDate = document.getElementById('filterDate').value;
       const fClass = document.getElementById('filterClass').value;
@@ -1486,7 +1601,10 @@
         <tr class="hover:bg-slate-50">
           <td class="py-2 px-3 whitespace-nowrap">${l.date}</td>
           <td class="py-2 px-3 font-mono">${l.time}</td>
-          <td class="py-2 px-3 whitespace-nowrap">${l.period}</td>
+          <td class="py-2 px-3 whitespace-nowrap">
+            <div class="font-medium">${l.period}</div>
+            <div class="text-[11px] font-mono text-slate-500">${l.timeRange || ''}</div>
+          </td>
           <td class="py-2 px-3"><div class="font-medium">${l.subject}</div><div class="text-[11px] text-slate-500">${l.teacher}</div></td>
           <td class="py-2 px-3 font-mono">${l.studentId}</td>
           <td class="py-2 px-3">${l.classRoom} / ${l.no}</td>
@@ -1500,9 +1618,9 @@
     }
 
     function exportAttendanceCSV() {
-      const headers = ['วันที่', 'เวลา', 'คาบเรียน', 'รายวิชา', 'ครูผู้สอน', 'รหัสนักเรียน', 'ชั้น', 'เลขที่', 'ชื่อ-นามสกุล', 'สถานะ', 'วิธีตรวจสอบ'];
+      const headers = ['วันที่', 'เวลาสแกน', 'คาบเรียน/สอบ', 'ช่วงเวลาเรียน', 'รายวิชา', 'ครูผู้สอน', 'รหัสนักเรียน', 'ชั้น', 'เลขที่', 'ชื่อ-นามสกุล', 'สถานะ', 'วิธีตรวจสอบ'];
       const rows = attendanceLogs.map(l => [
-        l.date, l.time, l.period, `"${l.subject}"`, `"${l.teacher}"`, l.studentId, l.classRoom, l.no, `"${l.studentName}"`, l.status, `"${l.method}"`
+        l.date, l.time, l.period, `"${l.timeRange || ''}"`, `"${l.subject}"`, `"${l.teacher}"`, l.studentId, l.classRoom, l.no, `"${l.studentName}"`, l.status, `"${l.method}"`
       ]);
 
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -1622,7 +1740,6 @@
       reader.readAsText(file);
     }
 
-    // Optional Firebase Realtime Database REST Sync (No SDK required)
     async function saveFirebaseUrl() {
       const url = document.getElementById('firebaseDbUrlInput').value.trim().replace(/\/$/, '');
       firebaseDbUrl = url;
