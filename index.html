@@ -720,7 +720,7 @@
       teachers = await StorageEngine.load('teachers_v2', DEFAULT_TEACHERS);
       subjects = await StorageEngine.load('subjects_v2', DEFAULT_SUBJECTS);
       attendanceLogs = await StorageEngine.load('attendance_v2', []);
-      firebaseDbUrl = await StorageEngine.load('firebase_url_v2', '');
+      firebaseDbUrl = await StorageEngine.load('firebase_url_v2', 'https://check-period-school-default-rtdb.asia-southeast1.firebasedatabase.app');
 
       if (firebaseDbUrl) {
         document.getElementById('firebaseDbUrlInput').value = firebaseDbUrl;
