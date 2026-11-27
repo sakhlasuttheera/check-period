@@ -354,6 +354,7 @@
                 <th class="py-2.5 px-3 font-semibold">ชื่อ - นามสกุล</th>
                 <th class="py-2.5 px-3 font-semibold">สถานะ</th>
                 <th class="py-2.5 px-3 font-semibold">วิธีตรวจสอบ</th>
+                <th class="py-2.5 px-3 font-semibold text-right">จัดการ</th>
               </tr>
             </thead>
             <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
@@ -1652,7 +1653,11 @@
             <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${l.status === 'มาเรียน' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${l.status}</span>
           </td>
           <td class="py-2 px-3 text-xs text-slate-500">${l.method}</td>
-        </tr>
+            <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
+              <button onclick="editAttendanceLog('${l.id}')" class="text-xs px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium">แก้ไข</button>
+              <button onclick="deleteAttendanceLog('${l.id}')" class="text-xs px-2 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium">ลบ</button>
+            </td>
+          </tr>
       `).join('');
     }
 
@@ -1679,7 +1684,26 @@
       renderHistoryTable();
       renderTodaySummary();
     }
+async function deleteAttendanceLog(logId) {
+      if (!confirm('ต้องการลบประวัติการเช็คชื่อรายการนี้ใช่หรือไม่?')) return;
+      attendancelogs = attendancelogs.filter(item => String(item.id) !== String(logId));
+      await StorageEngine.save('attendance_v2', attendancelogs);
+      if (typeof syncToFirebaseCloud === 'function') await syncToFirebaseCloud(true);
+      renderHistoryTable();
+      if (typeof renderTodaySummary === 'function') renderTodaySummary();
+    }
 
+    async function editAttendanceLog(logId) {
+      const target = attendancelogs.find(item => String(item.id) === String(logId));
+      if (!target) return;
+      const newStatus = prompt(`แก้ไขสถานะของ ${target.studentName} (พิมพ์: มาเรียน / มาสาย / ลา):`, target.status || 'มาเรียน');
+      if (!newStatus || !newStatus.trim()) return;
+      target.status = newStatus.trim();
+      await StorageEngine.save('attendance_v2', attendancelogs);
+      if (typeof syncToFirebaseCloud === 'function') await syncToFirebaseCloud(true);
+      renderHistoryTable();
+      if (typeof renderTodaySummary === 'function') renderTodaySummary();
+    }
     // =========================================================================
     // 12. SETTINGS: TEACHERS, SUBJECTS & FIREBASE CLOUD SYNC
     // =========================================================================
