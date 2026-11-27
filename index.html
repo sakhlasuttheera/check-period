@@ -1221,12 +1221,18 @@
       const cls = document.getElementById('studentClassFilter').value;
       const twinF = document.getElementById('studentTwinFilter').value;
 
-      const list = students.filter(s => {
-        const matchQ = !q || s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q);
-        const matchC = cls === 'ALL' || s.classRoom === cls;
-        const matchT = twinF === 'ALL' || (twinF === 'TWINS' && s.isTwin) || (twinF === 'ENROLLED' && Array.isArray(s.descriptor));
-        return matchQ && matchC && matchT;
-      });
+      const list = students
+        .filter(s => {
+          const matchQ = !q || s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q);
+          const matchC = cls === 'ALL' || s.classRoom === cls;
+          const matchT = twinF === 'ALL' || (twinF === 'TWINS' && s.isTwin) || (twinF === 'ENROLLED' && Array.isArray(s.descriptor));
+          return matchQ && matchC && matchT;
+        })
+        .sort((a, b) => {
+          const classCompare = String(a.classRoom).localeCompare(String(b.classRoom), 'th');
+          if (classCompare !== 0) return classCompare;
+          return (Number(a.no) || 0) - (Number(b.no) || 0);
+        });
 
       // 1. Render Mobile Cards (< md)
       const mobileContainer = document.getElementById('studentMobileCards');
