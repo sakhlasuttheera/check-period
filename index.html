@@ -570,7 +570,7 @@
         });
       },
 
-      async save(key, data) {
+      async save(key, data, skipCloudSync = false) {
         const envelope = { updatedAt: Date.now(), data };
         const idbPromise = this.openDB()
           .then(db => new Promise((resolve, reject) => {
@@ -591,7 +591,9 @@
         });
 
         await Promise.allSettled([idbPromise, localPromise]);
-        syncToFirebaseIfConfigured();
+        if (!skipCloudSync) {
+          await syncToFirebaseIfConfigured();
+        }
       },
 
       async load(key, fallback) {
@@ -618,13 +620,13 @@
             try { localStorage.setItem(key, JSON.stringify(idbEnv)); } catch (_) {}
             return idbEnv.data;
           } else {
-            this.save(key, localEnv.data);
+            await this.save(key, localEnv.data, true);
             return localEnv.data;
           }
         }
         if (idbEnv) return idbEnv.data;
         if (localEnv) {
-          this.save(key, localEnv.data);
+          await this.save(key, localEnv.data, true);
           return localEnv.data;
         }
         return fallback;
@@ -726,11 +728,11 @@
       if (firebaseDbUrl) {
         document.getElementById('firebaseDbUrlInput').value = firebaseDbUrl;
         await pullFromFirebaseCloud(true);
+      } else {
+        await StorageEngine.save('students_v2', students, true);
+        await StorageEngine.save('teachers_v2', teachers, true);
+        await StorageEngine.save('subjects_v2', subjects, true);
       }
-
-      await StorageEngine.save('students_v2', students);
-      await StorageEngine.save('teachers_v2', teachers);
-      await StorageEngine.save('subjects_v2', subjects);
 
       restoreSessionConfig();
       refreshAllUI();
@@ -1487,7 +1489,7 @@
 
     async function deleteStudent(id) {
       if (!confirm('ยืนยันการลบข้อมูลนักเรียนคนนี้?')) return;
-      students = students.filter(s => s.id !== id);
+      students = students.filter(s => String(s.id) !== String(id));
       await StorageEngine.save('students_v2', students);
       refreshAllUI();
     }
@@ -1790,10 +1792,10 @@
           if (parsed.subjects) subjects = parsed.subjects;
           if (parsed.attendanceLogs) attendanceLogs = parsed.attendanceLogs;
 
-          await StorageEngine.save('students_v2', students);
-          await StorageEngine.save('teachers_v2', teachers);
-          await StorageEngine.save('subjects_v2', subjects);
-          await StorageEngine.save('attendance_v2', attendanceLogs);
+          await StorageEngine.save('students_v2', students, true);
+          await StorageEngine.save('teachers_v2', teachers, true);
+          await StorageEngine.save('subjects_v2', subjects, true);
+          await StorageEngine.save('attendance_v2', attendanceLogs, false);
           refreshAllUI();
           alert('✅ กู้คืนข้อมูลทั้งหมดเรียบร้อยแล้ว');
         } catch (_) {
@@ -1806,7 +1808,7 @@
     async function saveFirebaseUrl() {
       const url = document.getElementById('firebaseDbUrlInput').value.trim().replace(/\/$/, '');
       firebaseDbUrl = url;
-      await StorageEngine.save('firebase_url_v2', firebaseDbUrl);
+      await StorageEngine.save('firebase_url_v2', firebaseDbUrl, true);
       if (firebaseDbUrl) {
         await syncToFirebaseIfConfigured(true);
       } else {
@@ -1816,6 +1818,8 @@
 
     async function syncToFirebaseIfConfigured(showAlert = false) {
       if (!firebaseDbUrl) return;
+      const statusEl = document.getElementById('syncStatusText');
+      statusEl.textContent = 'กำลังบันทึกขึ้น Cloud...';
       try {
         const res = await fetch(`${firebaseDbUrl}/twin_attendance_school.json`, {
           method: 'PUT',
@@ -1829,11 +1833,15 @@
           })
         });
         if (res.ok) {
-          document.getElementById('syncStatusText').textContent = 'Cloud + Local Synced';
+          statusEl.textContent = 'Cloud + Local Synced';
           if (showAlert) alert('✅ เชื่อมต่อและซิงค์ข้อมูลขึ้น Firebase Cloud สำเร็จ!');
+        } else {
+          statusEl.textContent = '⚠️ Cloud บล็อกการเขียน (เช็ก Rules)';
+          if (showAlert) alert(`❌ Firebase ปฏิเสธการบันทึก (HTTP ${res.status})\nกรุณาเข้าไปที่ Firebase Console > Realtime Database > Rules แล้วตั้งค่า ".write": true`);
         }
       } catch (err) {
-        if (showAlert) alert('❌ ไม่สามารถเชื่อมต่อ Firebase URL ได้ กรุณาตรวจสอบ Rules (read/write: true)');
+        statusEl.textContent = '⚠️ ซิงค์ Cloud ไม่สำเร็จ';
+        if (showAlert) alert('❌ ไม่สามารถเชื่อมต่อ Firebase URL ได้ กรุณาตรวจสอบอินเทอร์เน็ตหรือ Rules');
       }
     }
 
@@ -1846,15 +1854,15 @@
         const res = await fetch(`${firebaseDbUrl}/twin_attendance_school.json`);
         const cloudData = await res.json();
         if (cloudData) {
-          if (cloudData.students) students = cloudData.students;
-          if (cloudData.teachers) teachers = cloudData.teachers;
-          if (cloudData.subjects) subjects = cloudData.subjects;
-          if (cloudData.attendanceLogs) attendanceLogs = cloudData.attendanceLogs;
+          if (Array.isArray(cloudData.students)) students = cloudData.students;
+          if (Array.isArray(cloudData.teachers)) teachers = cloudData.teachers;
+          if (Array.isArray(cloudData.subjects)) subjects = cloudData.subjects;
+          if (Array.isArray(cloudData.attendanceLogs)) attendanceLogs = cloudData.attendanceLogs;
 
-          await StorageEngine.save('students_v2', students);
-          await StorageEngine.save('teachers_v2', teachers);
-          await StorageEngine.save('subjects_v2', subjects);
-          await StorageEngine.save('attendance_v2', attendanceLogs);
+          await StorageEngine.save('students_v2', students, true);
+          await StorageEngine.save('teachers_v2', teachers, true);
+          await StorageEngine.save('subjects_v2', subjects, true);
+          await StorageEngine.save('attendance_v2', attendanceLogs, true);
           refreshAllUI();
           document.getElementById('syncStatusText').textContent = 'Cloud + Local Synced';
           if (!silent) alert('✅ ดึงข้อมูลล่าสุดจาก Cloud เรียบร้อยแล้ว');
