@@ -731,8 +731,10 @@
       await StorageEngine.save('teachers_v2', teachers);
       await StorageEngine.save('subjects_v2', subjects);
 
-      restoreSessionConfig();
+     restoreSessionConfig();
       refreshAllUI();
+      const savedTab = localStorage.getItem('active_tab_v1');
+      if (savedTab) switchTab(savedTab);
       loadFaceModels();
     });
 
@@ -783,6 +785,9 @@
     // 6. TABS & CUSTOM PERIOD TIME CONFIG
     // =========================================================================
     function switchTab(tabName) {
+      localStorage.setItem('active_tab_v1', tabName); // <-- เพิ่มบรรทัดนี้เพื่อจำแท็บล่าสุด
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      // ... (โค้ดเดิมส่วนที่เหลือคงไว้เหมือนเดิม)
       ['scan', 'students', 'history', 'settings'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
         const btn = document.getElementById(`tab-${t}`);
