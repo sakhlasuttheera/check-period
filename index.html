@@ -342,7 +342,7 @@
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[700px]">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[760px]">
             <thead>
               <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
                 <th class="py-2.5 px-3 font-semibold">วันที่</th>
@@ -732,10 +732,12 @@
       await StorageEngine.save('teachers_v2', teachers);
       await StorageEngine.save('subjects_v2', subjects);
 
-     restoreSessionConfig();
+      restoreSessionConfig();
       refreshAllUI();
       const savedTab = localStorage.getItem('active_tab_v1');
-      if (savedTab) switchTab(savedTab);
+      if (savedTab && ['scan', 'students', 'history', 'settings'].includes(savedTab)) {
+        switchTab(savedTab);
+      }
       loadFaceModels();
     });
 
@@ -786,9 +788,7 @@
     // 6. TABS & CUSTOM PERIOD TIME CONFIG
     // =========================================================================
     function switchTab(tabName) {
-      localStorage.setItem('active_tab_v1', tabName); // <-- เพิ่มบรรทัดนี้เพื่อจำแท็บล่าสุด
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      // ... (โค้ดเดิมส่วนที่เหลือคงไว้เหมือนเดิม)
+      localStorage.setItem('active_tab_v1', tabName);
       ['scan', 'students', 'history', 'settings'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
         const btn = document.getElementById(`tab-${t}`);
@@ -1633,7 +1633,7 @@
 
       const tbody = document.getElementById('historyTableBody');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">ไม่พบประวัติการเช็คชื่อตามเงื่อนไขที่เลือก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">ไม่พบประวัติการเช็คชื่อตามเงื่อนไขที่เลือก</td></tr>`;
         return;
       }
 
@@ -1653,11 +1653,11 @@
             <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${l.status === 'มาเรียน' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${l.status}</span>
           </td>
           <td class="py-2 px-3 text-xs text-slate-500">${l.method}</td>
-            <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
-<button onclick="editAttendanceLog('${l.studentId}', '${l.date}', '${l.time}')" class="text-xs px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium">แก้ไข</button>
-              <button onclick="deleteAttendanceLog('${l.studentId}', '${l.date}', '${l.time}')" class="text-xs px-2 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium">ลบ</button>
- </td>
-          </tr>
+          <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
+            <button onclick="editAttendanceLog('${l.studentId}', '${l.date}', '${l.time}')" class="text-xs px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium">แก้ไข</button>
+            <button onclick="deleteAttendanceLog('${l.studentId}', '${l.date}', '${l.time}')" class="text-xs px-2 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium">ลบ</button>
+          </td>
+        </tr>
       `).join('');
     }
 
@@ -1684,35 +1684,26 @@
       renderHistoryTable();
       renderTodaySummary();
     }
-async function deleteAttendanceLog(logId) {
-      if (!confirm('ต้องการลบประวัติการเช็คชื่อรายการนี้ใช่หรือไม่?')) return;
-      attendancelogs = attendancelogs.filter(item => String(item.id) !== String(logId));
-      await StorageEngine.save('attendance_v2', attendancelogs);
-      if (typeof syncToFirebaseCloud === 'function') await syncToFirebaseCloud(true);
-      renderHistoryTable();
-      if (typeof renderTodaySummary === 'function') renderTodaySummary();
-    }
 
     async function deleteAttendanceLog(studentId, date, time) {
       if (!confirm('ต้องการลบประวัติการเช็คชื่อรายการนี้ใช่หรือไม่?')) return;
-      attendancelogs = attendancelogs.filter(item => !(String(item.studentId) === String(studentId) && item.date === date && item.time === time));
-      await StorageEngine.save('attendance_v2', attendancelogs);
-      if (typeof syncToFirebaseCloud === 'function') await syncToFirebaseCloud(true);
+      attendanceLogs = attendanceLogs.filter(item => !(String(item.studentId) === String(studentId) && item.date === date && item.time === time));
+      await StorageEngine.save('attendance_v2', attendanceLogs);
       renderHistoryTable();
-      if (typeof renderTodaySummary === 'function') renderTodaySummary();
+      renderTodaySummary();
     }
 
     async function editAttendanceLog(studentId, date, time) {
-      const target = attendancelogs.find(item => String(item.studentId) === String(studentId) && item.date === date && item.time === time);
+      const target = attendanceLogs.find(item => String(item.studentId) === String(studentId) && item.date === date && item.time === time);
       if (!target) return;
       const newStatus = prompt(`แก้ไขสถานะของ ${target.studentName} (พิมพ์: มาเรียน / มาสาย / ลา):`, target.status || 'มาเรียน');
       if (!newStatus || !newStatus.trim()) return;
       target.status = newStatus.trim();
-      await StorageEngine.save('attendance_v2', attendancelogs);
-      if (typeof syncToFirebaseCloud === 'function') await syncToFirebaseCloud(true);
+      await StorageEngine.save('attendance_v2', attendanceLogs);
       renderHistoryTable();
-      if (typeof renderTodaySummary === 'function') renderTodaySummary();
+      renderTodaySummary();
     }
+
     // =========================================================================
     // 12. SETTINGS: TEACHERS, SUBJECTS & FIREBASE CLOUD SYNC
     // =========================================================================
