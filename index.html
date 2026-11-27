@@ -1654,9 +1654,9 @@
           </td>
           <td class="py-2 px-3 text-xs text-slate-500">${l.method}</td>
             <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
-              <button onclick="editAttendanceLog('${l.id}')" class="text-xs px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium">แก้ไข</button>
-              <button onclick="deleteAttendanceLog('${l.id}')" class="text-xs px-2 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium">ลบ</button>
-            </td>
+<button onclick="editAttendanceLog('${l.studentId}', '${l.date}', '${l.time}')" class="text-xs px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium">แก้ไข</button>
+              <button onclick="deleteAttendanceLog('${l.studentId}', '${l.date}', '${l.time}')" class="text-xs px-2 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 font-medium">ลบ</button>
+ </td>
           </tr>
       `).join('');
     }
@@ -1693,8 +1693,17 @@ async function deleteAttendanceLog(logId) {
       if (typeof renderTodaySummary === 'function') renderTodaySummary();
     }
 
-    async function editAttendanceLog(logId) {
-      const target = attendancelogs.find(item => String(item.id) === String(logId));
+    async function deleteAttendanceLog(studentId, date, time) {
+      if (!confirm('ต้องการลบประวัติการเช็คชื่อรายการนี้ใช่หรือไม่?')) return;
+      attendancelogs = attendancelogs.filter(item => !(String(item.studentId) === String(studentId) && item.date === date && item.time === time));
+      await StorageEngine.save('attendance_v2', attendancelogs);
+      if (typeof syncToFirebaseCloud === 'function') await syncToFirebaseCloud(true);
+      renderHistoryTable();
+      if (typeof renderTodaySummary === 'function') renderTodaySummary();
+    }
+
+    async function editAttendanceLog(studentId, date, time) {
+      const target = attendancelogs.find(item => String(item.studentId) === String(studentId) && item.date === date && item.time === time);
       if (!target) return;
       const newStatus = prompt(`แก้ไขสถานะของ ${target.studentName} (พิมพ์: มาเรียน / มาสาย / ลา):`, target.status || 'มาเรียน');
       if (!newStatus || !newStatus.trim()) return;
