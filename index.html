@@ -692,6 +692,7 @@
     let subjects = [];
     let attendanceLogs = [];
     let firebaseDbUrl = '';
+    let isSyncingCloud = false;
 
     let modelsLoaded = false;
     let scanStream = null;
@@ -741,6 +742,20 @@
         switchTab(savedTab);
       }
       loadFaceModels();
+
+      // ซิงค์ข้อมูลล่าสุดจาก Cloud อัตโนมัติทุกครั้งที่หยิบมือถือขึ้นมาเปิดหน้าจอหรือสลับแอปกลับมา
+      let lastAutoPullTime = 0;
+      const autoPullFromCloud = () => {
+        const now = Date.now();
+        if (firebaseDbUrl && !isSyncingCloud && now - lastAutoPullTime > 3000) {
+          lastAutoPullTime = now;
+          pullFromFirebaseCloud(true);
+        }
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') autoPullFromCloud();
+      });
+      window.addEventListener('focus', autoPullFromCloud);
     });
 
     function openInNewTab() {
@@ -1818,6 +1833,7 @@
 
     async function syncToFirebaseIfConfigured(showAlert = false) {
       if (!firebaseDbUrl) return;
+      isSyncingCloud = true;
       const statusEl = document.getElementById('syncStatusText');
       statusEl.textContent = 'กำลังบันทึกขึ้น Cloud...';
       try {
@@ -1842,6 +1858,8 @@
       } catch (err) {
         statusEl.textContent = '⚠️ ซิงค์ Cloud ไม่สำเร็จ';
         if (showAlert) alert('❌ ไม่สามารถเชื่อมต่อ Firebase URL ได้ กรุณาตรวจสอบอินเทอร์เน็ตหรือ Rules');
+      } finally {
+        isSyncingCloud = false;
       }
     }
 
@@ -1850,8 +1868,9 @@
         if (!silent) alert('กรุณากรอก Firebase Realtime Database URL ก่อน');
         return;
       }
+      isSyncingCloud = true;
       try {
-        const res = await fetch(`${firebaseDbUrl}/twin_attendance_school.json`);
+        const res = await fetch(`${firebaseDbUrl}/twin_attendance_school.json`, { cache: 'no-store' });
         const cloudData = await res.json();
         if (cloudData) {
           if (Array.isArray(cloudData.students)) students = cloudData.students;
@@ -1869,6 +1888,8 @@
         }
       } catch (_) {
         if (!silent) alert('❌ ดึงข้อมูลจาก Cloud ไม่สำเร็จ');
+      } finally {
+        isSyncingCloud = false;
       }
     }
   </script>
